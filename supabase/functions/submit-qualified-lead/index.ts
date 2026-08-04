@@ -51,6 +51,7 @@ async function sendLeadWebhook(payload: LeadPayload, whatsappDigits: string, met
   const params = url.searchParams;
   const answers = payload.raw_answers || {};
 
+  appendIfPresent(params, "assinatura", "Quiz");
   appendIfPresent(params, "event", "qualified_lead");
   appendIfPresent(params, "lead_name", payload.lead_name);
   appendIfPresent(params, "whatsapp", payload.whatsapp);
