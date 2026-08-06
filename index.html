@@ -22,9 +22,6 @@
   <meta name="twitter:title" content="Áurea Créditos | Soluções Financeiras" />
   <meta name="twitter:description" content="Responda ao quiz e fale com um especialista em crédito." />
   <meta name="twitter:image" content="https://aurea.simulead.com.br/assets/brand/social-preview.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --cor-primaria: #0f172a;
@@ -48,7 +45,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--cor-texto);
       background:
         radial-gradient(circle at 20% 0%, rgba(51, 0, 253, 0.08), transparent 32%),
@@ -682,7 +679,7 @@
       fill: var(--cor-primaria);
       font-size: 42px;
       font-weight: 900;
-      font-family: "Inter", system-ui, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     .queue-position strong {
@@ -1449,28 +1446,28 @@
         <p class="helper">Escolha o bem que mais combina com seu plano.</p>
         <div class="option-grid">
           <button class="option-card interest-card" type="button" data-choice="interesse" data-value="Imóvel">
-            <img class="interest-photo" alt="Casa residencial moderna" src="assets/interesses/imovel.jpg" />
+            <img class="interest-photo" alt="Casa residencial moderna" src="assets/interesses/imovel.webp" width="640" height="426" decoding="async" fetchpriority="high" />
             <span class="interest-body">
               <span class="option-title">Imóvel</span>
               <span class="option-sub">Casa, apartamento, terreno ou construção.</span>
             </span>
           </button>
           <button class="option-card interest-card" type="button" data-choice="interesse" data-value="Carro">
-            <img class="interest-photo" alt="Carro moderno" src="assets/interesses/carro.jpg" />
+            <img class="interest-photo" alt="Carro moderno" src="assets/interesses/carro.webp" width="640" height="360" decoding="async" fetchpriority="high" />
             <span class="interest-body">
               <span class="option-title">Carro</span>
               <span class="option-sub">Novo, seminovo ou troca planejada.</span>
             </span>
           </button>
           <button class="option-card interest-card" type="button" data-choice="interesse" data-value="Caminhão">
-            <img class="interest-photo" alt="Caminhão de carga moderno" src="assets/interesses/caminhao.jpg" />
+            <img class="interest-photo" alt="Caminhão de carga moderno" src="assets/interesses/caminhao.webp" width="640" height="360" loading="lazy" decoding="async" />
             <span class="interest-body">
               <span class="option-title">Caminhão</span>
               <span class="option-sub">Para trabalho, frota ou expansão.</span>
             </span>
           </button>
           <button class="option-card interest-card" type="button" data-choice="interesse" data-value="Maquinário">
-            <img class="interest-photo" alt="Retroescavadeira amarela" src="assets/interesses/maquinario.jpg" />
+            <img class="interest-photo" alt="Retroescavadeira amarela" src="assets/interesses/maquinario.webp" width="640" height="480" loading="lazy" decoding="async" />
             <span class="interest-body">
               <span class="option-title">Maquinário</span>
               <span class="option-sub">Equipamentos para produzir mais.</span>
@@ -2247,7 +2244,11 @@
     */
 
     localStorage.removeItem(LEGACY_STORAGE_KEY);
-    installMetaPixel();
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(installMetaPixel, { timeout: 1500 });
+    } else {
+      window.setTimeout(installMetaPixel, 800);
+    }
     showScreen(1);
     startLiveCounter();
     startSocialProof();
