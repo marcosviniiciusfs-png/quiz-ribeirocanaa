@@ -2099,9 +2099,16 @@
       state.leadSending = true;
 
       try {
-        await fetch(buildWebhookUrl(payload), {
-          method: "GET",
+        const webhookUrl = new URL(buildWebhookUrl(payload));
+        const requestBody = webhookUrl.searchParams.toString();
+
+        await fetch(`${webhookUrl.origin}${webhookUrl.pathname}`, {
+          method: "POST",
           mode: "no-cors",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+          },
+          body: requestBody,
           keepalive: true,
           cache: "no-store"
         });
