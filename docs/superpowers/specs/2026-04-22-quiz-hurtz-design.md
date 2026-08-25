@@ -132,7 +132,7 @@ components/
 ### Quiz Público
 
 - Uma pergunta por vez com animação Framer Motion (slide)
-- Barra de progresso no topo (gradiente roxo→cyan)
+- Barra de progresso no topo (gradiente azul→cyan)
 - Fluxo condicional: cada resposta verifica nextBlockId
 - Antes do resultado: tela de captura (nome, e-mail, telefone)
 - Resultado: ResultProfile correspondente ao score acumulado
@@ -174,13 +174,13 @@ Não bloqueia a tela de resultado se o webhook falhar.
 ## Visual
 
 - Dark mode padrão: fundo `#0f172a`, cards `#1e293b`, bordas `#334155`
-- Identidade roxo/cyan: primária `#7c3aed`, accent `#06b6d4`
+- Identidade azul/cyan: primária `#0066ff`, accent `#06b6d4`
 - Mobile first: Builder empilha verticalmente no mobile
 - Tailwind para tudo, sem CSS custom
 - Ícones: Lucide React
 - Transições suaves: Framer Motion para trocar perguntas, modais, expandir blocos
 - Botões: rounded-xl, hover com scale sutil
-- Barra de progresso: gradiente roxo→cyan
+- Barra de progresso: gradiente azul→cyan
 
 ## Armazenamento
 
