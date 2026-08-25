@@ -44,7 +44,7 @@ O workflow de deploy cria `config.js` automaticamente com esses valores.
 
 O webhook de leads e `https://webhook.simulead.com.br/webhook/5bf0f499-6f58-47f2-a92a-9586715e078c`.
 
-Os leads sao enviados via `POST` com JSON organizado nos blocos `lead`, `quiz`, `rastreamento`, `pagina` e `meta`. O bloco `quiz.respostas_completas` preserva todas as respostas originais do formulario.
+Os leads sao enviados via `GET` com campos prefixados por grupo e com o JSON integral no parametro `payload_json`. O bloco `quiz.respostas_completas` preserva todas as respostas originais do formulario.
 
 Deploy da function:
 

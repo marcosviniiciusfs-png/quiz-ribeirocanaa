@@ -39,6 +39,11 @@ async function sha256(value: string) {
 
 const DEFAULT_LEADS_WEBHOOK_URL = "https://webhook.simulead.com.br/webhook/5bf0f499-6f58-47f2-a92a-9586715e078c";
 
+function appendIfPresent(params: URLSearchParams, key: string, value: unknown) {
+  if (value === undefined || value === null || value === "") return;
+  params.set(key, String(value));
+}
+
 async function sendLeadWebhook(payload: LeadPayload, whatsappDigits: string, metaEventId: string) {
   const webhookUrl = DEFAULT_LEADS_WEBHOOK_URL;
 
@@ -86,13 +91,42 @@ async function sendLeadWebhook(payload: LeadPayload, whatsappDigits: string, met
     },
   };
 
-  const response = await fetch(webhookUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": "quiz-ribeiro/1.0",
-    },
-    body: JSON.stringify(webhookPayload),
+  const url = new URL(webhookUrl);
+  const params = url.searchParams;
+
+  appendIfPresent(params, "evento", webhookPayload.evento);
+  appendIfPresent(params, "origem", webhookPayload.origem);
+  appendIfPresent(params, "versao_payload", webhookPayload.versao_payload);
+  appendIfPresent(params, "enviado_em", webhookPayload.enviado_em);
+  appendIfPresent(params, "lead_nome", webhookPayload.lead.nome);
+  appendIfPresent(params, "lead_whatsapp", webhookPayload.lead.whatsapp);
+  appendIfPresent(params, "lead_whatsapp_apenas_numeros", webhookPayload.lead.whatsapp_apenas_numeros);
+  appendIfPresent(params, "quiz_interesse", webhookPayload.quiz.interesse);
+  appendIfPresent(params, "quiz_possui_entrada", webhookPayload.quiz.possui_entrada);
+  appendIfPresent(params, "quiz_valor_entrada", webhookPayload.quiz.valor_entrada);
+  appendIfPresent(params, "quiz_faixa_entrada", webhookPayload.quiz.faixa_entrada);
+  appendIfPresent(params, "quiz_valor_credito_desejado", webhookPayload.quiz.valor_credito_desejado);
+  appendIfPresent(params, "quiz_faixa_credito_desejada", webhookPayload.quiz.faixa_credito_desejada);
+  appendIfPresent(params, "quiz_valor_parcela_mensal", webhookPayload.quiz.valor_parcela_mensal);
+  appendIfPresent(params, "quiz_prazo_de_compra", webhookPayload.quiz.prazo_de_compra);
+  appendIfPresent(params, "utm_source", webhookPayload.rastreamento.utm_source);
+  appendIfPresent(params, "utm_medium", webhookPayload.rastreamento.utm_medium);
+  appendIfPresent(params, "utm_campaign", webhookPayload.rastreamento.utm_campaign);
+  appendIfPresent(params, "utm_content", webhookPayload.rastreamento.utm_content);
+  appendIfPresent(params, "utm_term", webhookPayload.rastreamento.utm_term);
+  appendIfPresent(params, "fbclid", webhookPayload.rastreamento.fbclid);
+  appendIfPresent(params, "fbp", webhookPayload.rastreamento.fbp);
+  appendIfPresent(params, "fbc", webhookPayload.rastreamento.fbc);
+  appendIfPresent(params, "pagina_url", webhookPayload.pagina.url);
+  appendIfPresent(params, "pagina_dominio", webhookPayload.pagina.dominio);
+  appendIfPresent(params, "pagina_user_agent", webhookPayload.pagina.user_agent);
+  appendIfPresent(params, "meta_event_id", webhookPayload.meta.event_id);
+  appendIfPresent(params, "quiz_respostas_completas", JSON.stringify(webhookPayload.quiz.respostas_completas));
+  appendIfPresent(params, "payload_json", JSON.stringify(webhookPayload));
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: { "User-Agent": "quiz-ribeiro/1.0" },
   });
 
   const responseBody = await response.text();
