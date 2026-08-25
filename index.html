@@ -1623,6 +1623,7 @@
 
   <script>
     const WHATSAPP_NUMERO = "55XXXXXXXXXXX";
+    const LEADS_WEBHOOK_URL = "https://webhook.simulead.com.br/webhook/5bf0f499-6f58-47f2-a92a-9586715e078c";
     const META_PIXEL_ID = "1972802536840318";
     const LEGACY_STORAGE_KEY = "quiz-hurtz-lead-progress";
     const SOCIAL_PROOF_FIRST_DELAY_MS = 5000;
@@ -1647,7 +1648,9 @@
       valorCredito: 0,
       valorCreditoLabel: "",
       telefone: "",
-      leadEventId: ""
+      leadEventId: "",
+      leadSent: false,
+      leadSending: false
     };
 
     const screens = Array.from(document.querySelectorAll(".screen"));
@@ -1755,12 +1758,16 @@
       updateSummary();
       if (index === 8) {
         startAnalysisProgress();
-        trackMetaLead(buildLeadPayload());
+        const payload = buildLeadPayload();
+        sendQualifiedLead(payload);
+        trackMetaLead(payload);
         analysisTimer = window.setTimeout(() => showScreen(9), 5000);
       }
       if (index === 9) {
         startConfetti();
-        trackMetaLead(buildLeadPayload());
+        const payload = buildLeadPayload();
+        sendQualifiedLead(payload);
+        trackMetaLead(payload);
       }
     }
 
@@ -2013,6 +2020,97 @@
           dataHoraLocal: new Date().toISOString()
         }
       };
+    }
+
+    function buildWebhookUrl(payload) {
+      const structuredPayload = {
+        evento: "lead_qualificado",
+        origem: "Quiz Ribeiro",
+        versao_payload: "1.0",
+        enviado_em: new Date().toISOString(),
+        lead: {
+          nome: payload.lead_name,
+          whatsapp: payload.whatsapp,
+          whatsapp_apenas_numeros: payload.whatsapp_digits
+        },
+        quiz: {
+          qualificado: payload.qualified,
+          status: payload.status,
+          interesse: payload.interest,
+          possui_entrada: payload.has_down_payment,
+          valor_entrada: payload.down_payment_value,
+          faixa_entrada: payload.raw_answers.valorEntradaFaixa,
+          valor_credito_desejado: payload.raw_answers.valorCredito,
+          faixa_credito_desejada: payload.raw_answers.valorCreditoLabel,
+          respostas_completas: payload.raw_answers
+        },
+        rastreamento: {
+          utm_source: payload.utm_source,
+          utm_medium: payload.utm_medium,
+          utm_campaign: payload.utm_campaign,
+          utm_content: payload.utm_content,
+          utm_term: payload.utm_term,
+          fbclid: payload.fbclid,
+          fbp: payload.fbp,
+          fbc: payload.fbc
+        },
+        pagina: {
+          url: payload.source_url,
+          dominio: payload.landing_domain,
+          user_agent: payload.user_agent
+        },
+        meta: {
+          event_id: payload.meta_event_id
+        }
+      };
+
+      const url = new URL(LEADS_WEBHOOK_URL);
+      const params = url.searchParams;
+      params.set("assinatura", "Quiz Ribeiro");
+      params.set("event", "qualified_lead");
+      params.set("lead_name", payload.lead_name);
+      params.set("whatsapp", payload.whatsapp);
+      params.set("whatsapp_digits", payload.whatsapp_digits);
+      params.set("interest", payload.interest);
+      params.set("has_down_payment", payload.has_down_payment);
+      params.set("down_payment_value", String(payload.down_payment_value));
+      params.set("down_payment_range", payload.raw_answers.valorEntradaFaixa);
+      params.set("requested_credit_value", String(payload.raw_answers.valorCredito));
+      params.set("requested_credit_range", payload.raw_answers.valorCreditoLabel);
+      params.set("source_url", payload.source_url);
+      params.set("landing_domain", payload.landing_domain);
+      params.set("meta_event_id", payload.meta_event_id);
+      params.set("utm_source", payload.utm_source);
+      params.set("utm_medium", payload.utm_medium);
+      params.set("utm_campaign", payload.utm_campaign);
+      params.set("utm_content", payload.utm_content);
+      params.set("utm_term", payload.utm_term);
+      params.set("fbclid", payload.fbclid);
+      params.set("fbp", payload.fbp);
+      params.set("fbc", payload.fbc);
+      params.set("created_at", structuredPayload.enviado_em);
+      params.set("raw_answers", JSON.stringify(payload.raw_answers));
+      params.set("payload_json", JSON.stringify(structuredPayload));
+      return url.toString();
+    }
+
+    async function sendQualifiedLead(payload) {
+      if (state.leadSent || state.leadSending) return;
+      state.leadSending = true;
+
+      try {
+        await fetch(buildWebhookUrl(payload), {
+          method: "GET",
+          mode: "no-cors",
+          keepalive: true,
+          cache: "no-store"
+        });
+        state.leadSent = true;
+      } catch (error) {
+        console.error("Erro ao enviar lead para o webhook:", error);
+      } finally {
+        state.leadSending = false;
+      }
     }
 
     function submitToWhatsapp() {
