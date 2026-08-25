@@ -1621,12 +1621,8 @@
 
   </main>
 
-  <script src="./config.js"></script>
   <script>
     const WHATSAPP_NUMERO = "55XXXXXXXXXXX";
-    const SUPABASE_URL = window.QUIZ_CONFIG?.SUPABASE_URL || "https://pugqefbsrknxhpeafsjq.supabase.co";
-    const SUPABASE_ANON_KEY = window.QUIZ_CONFIG?.SUPABASE_ANON_KEY || "";
-    const SUPABASE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/submit-qualified-lead`;
     const META_PIXEL_ID = "1972802536840318";
     const LEGACY_STORAGE_KEY = "quiz-hurtz-lead-progress";
     const SOCIAL_PROOF_FIRST_DELAY_MS = 5000;
@@ -1651,9 +1647,6 @@
       valorCredito: 0,
       valorCreditoLabel: "",
       telefone: "",
-      leadSaved: false,
-      leadSaving: false,
-      leadSaveError: "",
       leadEventId: ""
     };
 
@@ -1762,12 +1755,12 @@
       updateSummary();
       if (index === 8) {
         startAnalysisProgress();
-        saveQualifiedLead();
+        trackMetaLead(buildLeadPayload());
         analysisTimer = window.setTimeout(() => showScreen(9), 5000);
       }
       if (index === 9) {
         startConfetti();
-        saveQualifiedLead();
+        trackMetaLead(buildLeadPayload());
       }
     }
 
@@ -1918,14 +1911,6 @@
       ].join("\n");
     }
 
-    function isSupabaseConfigured() {
-      return Boolean(
-        SUPABASE_URL
-        && SUPABASE_ANON_KEY
-        && !SUPABASE_ANON_KEY.includes("COLE_AQUI")
-      );
-    }
-
     function getCookie(name) {
       return document.cookie
         .split(";")
@@ -2028,47 +2013,6 @@
           dataHoraLocal: new Date().toISOString()
         }
       };
-    }
-
-    async function postLeadToSupabase(payload) {
-      const functionResponse = await fetch(SUPABASE_FUNCTION_URL, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (functionResponse.ok) return functionResponse.json();
-
-      const errorText = await functionResponse.text();
-      throw new Error(errorText || "Erro ao salvar lead no Supabase");
-    }
-
-    async function saveQualifiedLead() {
-      if (state.leadSaved || state.leadSaving) return;
-
-      if (!isSupabaseConfigured()) {
-        state.leadSaveError = "Supabase anon key ausente";
-        console.warn("Configure SUPABASE_ANON_KEY para salvar leads no Supabase.");
-        return;
-      }
-
-      state.leadSaving = true;
-      try {
-        const payload = buildLeadPayload();
-        await postLeadToSupabase(payload);
-        trackMetaLead(payload);
-        state.leadSaved = true;
-        state.leadSaveError = "";
-      } catch (error) {
-        state.leadSaveError = String(error?.message || error);
-        console.error("Erro ao salvar lead qualificado:", error);
-      } finally {
-        state.leadSaving = false;
-      }
     }
 
     function submitToWhatsapp() {
