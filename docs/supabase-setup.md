@@ -42,7 +42,9 @@ O workflow de deploy cria `config.js` automaticamente com esses valores.
 
 ## 3. Edge Function para Meta Conversions API
 
-O webhook padrao de leads e `https://webhook.simulead.com.br/webhook/7f7cb08b-6b82-4f56-9756-b6be8dd7b8d5`. O secret opcional `LEADS_WEBHOOK_URL` pode sobrescrever esse destino sem alterar o codigo.
+O webhook de leads e `https://webhook.simulead.com.br/webhook/5bf0f499-6f58-47f2-a92a-9586715e078c`.
+
+Os leads sao enviados via `POST` com JSON organizado nos blocos `lead`, `quiz`, `rastreamento`, `pagina` e `meta`. O bloco `quiz.respostas_completas` preserva todas as respostas originais do formulario.
 
 Deploy da function:
 

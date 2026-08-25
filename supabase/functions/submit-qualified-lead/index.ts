@@ -37,54 +37,73 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function appendIfPresent(params: URLSearchParams, key: string, value: unknown) {
-  if (value === undefined || value === null || value === "") return;
-  params.set(key, String(value));
-}
-
-const DEFAULT_LEADS_WEBHOOK_URL = "https://webhook.simulead.com.br/webhook/7f7cb08b-6b82-4f56-9756-b6be8dd7b8d5";
+const DEFAULT_LEADS_WEBHOOK_URL = "https://webhook.simulead.com.br/webhook/5bf0f499-6f58-47f2-a92a-9586715e078c";
 
 async function sendLeadWebhook(payload: LeadPayload, whatsappDigits: string, metaEventId: string) {
-  const webhookUrl = Deno.env.get("LEADS_WEBHOOK_URL") || DEFAULT_LEADS_WEBHOOK_URL;
+  const webhookUrl = DEFAULT_LEADS_WEBHOOK_URL;
 
-  const url = new URL(webhookUrl);
-  const params = url.searchParams;
   const answers = payload.raw_answers || {};
+  const webhookPayload = {
+    evento: "lead_qualificado",
+    origem: "Quiz Ribeiro",
+    versao_payload: "1.0",
+    enviado_em: new Date().toISOString(),
+    lead: {
+      nome: payload.lead_name,
+      whatsapp: payload.whatsapp,
+      whatsapp_apenas_numeros: whatsappDigits,
+    },
+    quiz: {
+      qualificado: true,
+      status: "qualified",
+      interesse: payload.interest ?? null,
+      possui_entrada: payload.has_down_payment ?? null,
+      valor_entrada: payload.down_payment_value ?? null,
+      faixa_entrada: answers.valorEntradaFaixa ?? null,
+      valor_credito_desejado: answers.valorCredito ?? null,
+      faixa_credito_desejada: answers.valorCreditoLabel ?? null,
+      valor_parcela_mensal: payload.monthly_payment_value ?? null,
+      prazo_de_compra: payload.purchase_timeline ?? null,
+      respostas_completas: answers,
+    },
+    rastreamento: {
+      utm_source: payload.utm_source ?? null,
+      utm_medium: payload.utm_medium ?? null,
+      utm_campaign: payload.utm_campaign ?? null,
+      utm_content: payload.utm_content ?? null,
+      utm_term: payload.utm_term ?? null,
+      fbclid: payload.fbclid ?? null,
+      fbp: payload.fbp ?? null,
+      fbc: payload.fbc ?? null,
+    },
+    pagina: {
+      url: payload.source_url ?? null,
+      dominio: payload.landing_domain ?? null,
+      user_agent: payload.user_agent ?? null,
+    },
+    meta: {
+      event_id: metaEventId,
+    },
+  };
 
-  appendIfPresent(params, "assinatura", "Quiz");
-  appendIfPresent(params, "event", "qualified_lead");
-  appendIfPresent(params, "lead_name", payload.lead_name);
-  appendIfPresent(params, "whatsapp", payload.whatsapp);
-  appendIfPresent(params, "whatsapp_digits", whatsappDigits);
-  appendIfPresent(params, "interest", payload.interest);
-  appendIfPresent(params, "requested_credit_value", answers.valorCredito);
-  appendIfPresent(params, "requested_credit_range", answers.valorCreditoLabel);
-  appendIfPresent(params, "has_down_payment", payload.has_down_payment);
-  appendIfPresent(params, "down_payment_value", payload.down_payment_value);
-  appendIfPresent(params, "down_payment_range", answers.valorEntradaFaixa);
-  appendIfPresent(params, "valor_entrada", payload.down_payment_value);
-  appendIfPresent(params, "faixa_entrada", answers.valorEntradaFaixa);
-  appendIfPresent(params, "monthly_payment_value", payload.monthly_payment_value);
-  appendIfPresent(params, "purchase_timeline", payload.purchase_timeline);
-  appendIfPresent(params, "source_url", payload.source_url);
-  appendIfPresent(params, "landing_domain", payload.landing_domain);
-  appendIfPresent(params, "meta_event_id", metaEventId);
-  appendIfPresent(params, "utm_source", payload.utm_source);
-  appendIfPresent(params, "utm_medium", payload.utm_medium);
-  appendIfPresent(params, "utm_campaign", payload.utm_campaign);
-  appendIfPresent(params, "utm_content", payload.utm_content);
-  appendIfPresent(params, "utm_term", payload.utm_term);
-  appendIfPresent(params, "fbclid", payload.fbclid);
-  appendIfPresent(params, "created_at", new Date().toISOString());
-
-  const response = await fetch(url.toString(), {
-    method: "GET",
-    headers: { "User-Agent": "quiz-hurtzcompany/1.0" },
+  const response = await fetch(webhookUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "quiz-ribeiro/1.0",
+    },
+    body: JSON.stringify(webhookPayload),
   });
+
+  const responseBody = await response.text();
+
+  if (!response.ok) {
+    throw new Error(`Webhook respondeu ${response.status}: ${responseBody.slice(0, 500)}`);
+  }
 
   return {
     configured: true,
-    sent: response.ok,
+    sent: true,
     status: response.status,
   };
 }
