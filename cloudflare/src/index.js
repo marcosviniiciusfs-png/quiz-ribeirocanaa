@@ -1,4 +1,5 @@
 const WEBHOOK_URL = "https://webhook.simulead.com.br/webhook/ac96288c-34ee-4b73-af20-ef94529a41d2";
+const META_GRAPH_VERSION = "v25.0";
 const ALLOWED_ORIGINS = new Set([
   "https://rbcanaaquiz.simulead.com.br",
   "https://marcosviniiciusfs-png.github.io"
@@ -40,6 +41,72 @@ function validatePayload(payload) {
   }
 
   return { whatsappDigits };
+}
+
+async function sha256(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  const data = new TextEncoder().encode(normalized);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function sendMetaConversion(request, env, payload, whatsappDigits) {
+  if (!env.META_PIXEL_ID || !env.META_ACCESS_TOKEN) {
+    return { sent: false, status: null, response: null, error: "Meta CAPI não configurada" };
+  }
+
+  const firstName = payload.lead_name.trim().split(/\s+/)[0] || payload.lead_name;
+  const event = {
+    event_name: "Lead",
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: payload.meta_event_id,
+    action_source: "website",
+    event_source_url: payload.source_url || "https://rbcanaaquiz.simulead.com.br",
+    user_data: {
+      ph: [await sha256(whatsappDigits)],
+      fn: [await sha256(firstName)],
+      client_ip_address: request.headers.get("CF-Connecting-IP") || undefined,
+      client_user_agent: payload.user_agent || request.headers.get("User-Agent") || undefined,
+      fbp: payload.fbp || undefined,
+      fbc: payload.fbc || undefined
+    },
+    custom_data: {
+      content_name: "Quiz Ribeiro Canaã",
+      content_category: "credito",
+      interest: payload.interest || undefined,
+      has_down_payment: payload.has_down_payment || undefined,
+      down_payment_value: payload.down_payment_value ?? undefined,
+      requested_credit_value: payload.raw_answers?.valorCredito ?? undefined,
+      requested_credit_range: payload.raw_answers?.valorCreditoLabel || undefined
+    }
+  };
+
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${META_GRAPH_VERSION}/${env.META_PIXEL_ID}/events`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: [event], access_token: env.META_ACCESS_TOKEN })
+      }
+    );
+    const responseText = await response.text();
+    return {
+      sent: response.ok,
+      status: response.status,
+      response: responseText.slice(0, 2000),
+      error: response.ok ? null : responseText.slice(0, 500)
+    };
+  } catch (error) {
+    return {
+      sent: false,
+      status: null,
+      response: null,
+      error: String(error?.message || error)
+    };
+  }
 }
 
 function buildWebhookUrl(payload, whatsappDigits) {
@@ -210,11 +277,29 @@ export default {
         WHERE meta_event_id = ?
       `).bind(webhookSent ? 1 : 0, webhookStatus, webhookError, payload.meta_event_id).run();
 
+      const metaResult = await sendMetaConversion(request, env, payload, validation.whatsappDigits);
+      await env.DB.prepare(`
+        UPDATE leads SET
+          meta_conversion_sent = ?,
+          meta_conversion_status = ?,
+          meta_conversion_response = ?,
+          meta_conversion_error = ?
+        WHERE meta_event_id = ?
+      `).bind(
+        metaResult.sent ? 1 : 0,
+        metaResult.status,
+        metaResult.response,
+        metaResult.error,
+        payload.meta_event_id
+      ).run();
+
       return jsonResponse(request, {
         ok: true,
         stored: true,
         webhook_sent: webhookSent,
         webhook_status: webhookStatus,
+        meta_conversion_sent: metaResult.sent,
+        meta_conversion_status: metaResult.status,
         meta_event_id: payload.meta_event_id
       });
     } catch (error) {

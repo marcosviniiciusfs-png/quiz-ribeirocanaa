@@ -1,16 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "quiz-ribeiropeba-leads-api",
+  "name": "quiz-ribeirocanaa-leads-api",
   "main": "src/index.js",
   "compatibility_date": "2026-08-26",
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "META_PIXEL_ID": "1972802536840318"
+  },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "quiz-ribeiropeba-leads",
-      "database_id": "aaaf62af-28f5-449e-a4b9-026b717da23c",
+      "database_name": "quiz-ribeirocanaa-leads",
+      "database_id": "0e67d51b-8005-4eab-8ca9-9cc6436a9e53",
       "migrations_dir": "migrations"
     }
   ]
