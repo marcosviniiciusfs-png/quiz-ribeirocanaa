@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quiz-ribeiropeba-leads-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-26",
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "quiz-ribeiropeba-leads",
+      "database_id": "aaaf62af-28f5-449e-a4b9-026b717da23c",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
