@@ -52,12 +52,31 @@ async function sha256(value) {
     .join("");
 }
 
+function normalizeBrazilPhone(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) {
+    digits = `55${digits}`;
+  }
+  return digits;
+}
+
+function normalizeMetaName(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+}
+
 async function sendMetaConversion(request, env, payload, whatsappDigits) {
   if (!env.META_PIXEL_ID || !env.META_ACCESS_TOKEN) {
     return { sent: false, status: null, response: null, error: "Meta CAPI não configurada" };
   }
 
-  const firstName = payload.lead_name.trim().split(/\s+/)[0] || payload.lead_name;
+  const firstName = normalizeMetaName(payload.lead_name.trim().split(/\s+/)[0] || payload.lead_name);
+  const metaPhone = normalizeBrazilPhone(whatsappDigits);
+  const hashedPhone = await sha256(metaPhone);
   const event = {
     event_name: "Lead",
     event_time: Math.floor(Date.now() / 1000),
@@ -65,8 +84,10 @@ async function sendMetaConversion(request, env, payload, whatsappDigits) {
     action_source: "website",
     event_source_url: payload.source_url || "https://rbcanaaquiz.simulead.com.br",
     user_data: {
-      ph: [await sha256(whatsappDigits)],
+      ph: [hashedPhone],
       fn: [await sha256(firstName)],
+      country: [await sha256("br")],
+      external_id: [hashedPhone],
       client_ip_address: request.headers.get("CF-Connecting-IP") || undefined,
       client_user_agent: payload.user_agent || request.headers.get("User-Agent") || undefined,
       fbp: payload.fbp || undefined,

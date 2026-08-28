@@ -1931,15 +1931,17 @@
 
     function getTrackingParams() {
       const params = new URLSearchParams(window.location.search);
+      const fbclid = params.get("fbclid") || "";
+      const fbcCookie = getCookie("_fbc");
       return {
         utm_source: params.get("utm_source") || "",
         utm_medium: params.get("utm_medium") || "",
         utm_campaign: params.get("utm_campaign") || "",
         utm_content: params.get("utm_content") || "",
         utm_term: params.get("utm_term") || "",
-        fbclid: params.get("fbclid") || "",
+        fbclid,
         fbp: getCookie("_fbp"),
-        fbc: getCookie("_fbc")
+        fbc: fbcCookie || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : "")
       };
     }
 
@@ -1980,7 +1982,7 @@
       if (metaLeadTracked || typeof window.fbq !== "function" || !payload?.meta_event_id) return;
       metaLeadTracked = true;
       window.fbq("track", "Lead", {
-        content_name: "Quiz Hurtz Company",
+        content_name: "Quiz Ribeiro Canaã",
         content_category: "credito",
         interest: payload.interest,
         has_down_payment: payload.has_down_payment,
