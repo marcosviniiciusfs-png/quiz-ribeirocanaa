@@ -25,14 +25,32 @@ function jsonResponse(request, body, status = 200) {
   });
 }
 
+function normalizeBrazilianPhoneDigits(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+
+  if (digits.startsWith("55") && digits.length >= 12) {
+    digits = digits.slice(2);
+  }
+
+  return digits;
+}
+
+function isValidBrazilianDdd(ddd) {
+  return /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])$/.test(ddd);
+}
+
 function validatePayload(payload) {
-  const whatsappDigits = String(payload?.whatsapp_digits || payload?.whatsapp || "").replace(/\D/g, "");
+  const whatsappDigits = normalizeBrazilianPhoneDigits(payload?.whatsapp_digits || payload?.whatsapp);
 
   if (!payload?.lead_name || payload.lead_name.trim().length < 2) {
     return { error: "Nome inválido" };
   }
 
-  if (whatsappDigits.length < 10 || whatsappDigits.length > 13) {
+  if (
+    whatsappDigits.length !== 11 ||
+    whatsappDigits[2] !== "9" ||
+    !isValidBrazilianDdd(whatsappDigits.slice(0, 2))
+  ) {
     return { error: "WhatsApp inválido" };
   }
 

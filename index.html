@@ -633,6 +633,32 @@
       transform: translateY(0);
     }
 
+    .phone-ddd-notice {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 1000;
+      width: min(360px, calc(100vw - 32px));
+      padding: 12px 14px;
+      border: 1px solid #f5c451;
+      border-radius: 12px;
+      background: #fff8e1;
+      color: #6b4b00;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .phone-ddd-notice.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .final-badge {
       width: 92px;
       height: 92px;
@@ -1488,7 +1514,7 @@
         </div>
         <div class="field-group">
           <label class="field-label" for="telefone">WhatsApp</label>
-          <input class="text-input" id="telefone" name="telefone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" />
+          <input class="text-input" id="telefone" name="telefone" type="tel" autocomplete="tel" inputmode="numeric" maxlength="19" placeholder="(94) 99999-9999" />
           <div class="error" id="telefoneError"></div>
         </div>
         <div class="actions">
@@ -1621,6 +1647,8 @@
 
   </main>
 
+  <div class="phone-ddd-notice" id="phoneDddNotice" role="status" aria-live="polite"></div>
+
   <script>
     const WHATSAPP_NUMERO = "55XXXXXXXXXXX";
     const LEADS_API_URL = "https://quiz-ribeirocanaa-leads-api.quiz-ribeiropeba.workers.dev/leads";
@@ -1663,6 +1691,7 @@
     const liveProof = document.querySelector(".live-proof");
     const nomeInput = document.getElementById("nome");
     const telefoneInput = document.getElementById("telefone");
+    const phoneDddNotice = document.getElementById("phoneDddNotice");
     const socialProof = document.getElementById("socialProof");
     const socialProofTitle = document.getElementById("socialProofTitle");
     const socialProofText = document.getElementById("socialProofText");
@@ -1675,6 +1704,7 @@
     let analysisTimer;
     let analysisProgressTimer;
     let analysisStepTimers = [];
+    let phoneDddNoticeTimer;
     let audioReady = false;
     let metaLeadTracked = false;
 
@@ -1840,23 +1870,62 @@
       return value.replace(/\D/g, "");
     }
 
+    function normalizeBrazilianPhoneDigits(value) {
+      let digits = onlyDigits(value);
+
+      // Neste funil, 55 no início é sempre o código do Brasil, nunca o DDD.
+      if (digits.startsWith("55") && digits.length >= 4) {
+        digits = digits.slice(2);
+      }
+
+      return digits.slice(0, 11);
+    }
+
     function maskPhone(value) {
-      const digits = onlyDigits(value).slice(0, 11);
+      const digits = normalizeBrazilianPhoneDigits(value);
       if (digits.length <= 2) return digits;
       if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
       return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
     }
 
+    function hidePhoneDddNotice() {
+      window.clearTimeout(phoneDddNoticeTimer);
+      phoneDddNotice.classList.remove("show");
+    }
+
+    function showPhoneDddNotice(ddd) {
+      window.clearTimeout(phoneDddNoticeTimer);
+      phoneDddNotice.textContent = `Confira o número informado e verifique se o DDD ${ddd} está correto. Nesta região, o mais comum é o DDD 94.`;
+      phoneDddNotice.classList.add("show");
+      phoneDddNoticeTimer = window.setTimeout(hidePhoneDddNotice, 5000);
+    }
+
+    function isValidBrazilianDdd(ddd) {
+      return /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])$/.test(ddd);
+    }
+
+    function warnIfUnusualDdd(digits) {
+      const ddd = digits.slice(0, 2);
+      if (digits.length === 11 && digits[2] === "9" && isValidBrazilianDdd(ddd) && ddd !== "94") {
+        showPhoneDddNotice(ddd);
+      } else {
+        hidePhoneDddNotice();
+      }
+    }
+
     function validatePhone() {
-      const digits = onlyDigits(telefoneInput.value);
+      const digits = normalizeBrazilianPhoneDigits(telefoneInput.value);
       const error = document.getElementById("telefoneError");
 
-      if (digits.length < 10) {
-        error.textContent = "Informe um WhatsApp válido com DDD.";
+      telefoneInput.value = maskPhone(digits);
+
+      if (digits.length !== 11 || digits[2] !== "9" || !isValidBrazilianDdd(digits.slice(0, 2))) {
+        error.textContent = "Informe um celular válido com DDD e 9 dígitos.";
         telefoneInput.focus();
         return false;
       }
 
+      warnIfUnusualDdd(digits);
       state.telefone = telefoneInput.value;
       error.textContent = "";
       return true;
@@ -2286,6 +2355,7 @@
       telefoneInput.value = maskPhone(telefoneInput.value);
       state.telefone = telefoneInput.value;
       document.getElementById("telefoneError").textContent = "";
+      warnIfUnusualDdd(normalizeBrazilianPhoneDigits(telefoneInput.value));
     });
 
     document.addEventListener("keydown", (event) => {
